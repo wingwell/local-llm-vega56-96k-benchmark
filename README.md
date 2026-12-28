@@ -220,11 +220,11 @@ FROM /path/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
 - wingPC 已裝 `smbclient 4.22`（原裝冇 → 2026-12-16 `apt-get install smbclient`）
 - ✅ **已備份**：`//192.168.1.123/Public/M2data/m2data-20261216.tar` = **23,208,273,920 bytes (22.6 GiB)**
   - 方法：`tar -cf - --exclude='$RECYCLE.BIN' --exclude='System Volume Information' . \
-    | smbclient //NAS/Public -U 'ai%pass' -c 'cd M2data; put - <file>.tar'`（實測 ~96MB/s）
+    | smbclient //NAS/Public -U  -c 'cd M2data; put - <file>.tar'`（實測 ~96MB/s）
   - ✅ **驗收（2026-12-16 01:15）**：`smbclient get - | tar -tf -` **exit=0**
     - tar 清單 **97,151** entry = 86,310 files + 10,841 dirs
     - 對返 M.2 `find -type f` = **86,310**、`find -type d` = 10,842（含 `.`）→ **完全對上**（冇漏）
   - script：`/workspaces/Projectx/localAI/backup-m2-to-nas.sh`
   - 注意：tar 係一包過，NAS 需要 22G+ 空間（Public 剩 ~4TB ✅）
-  - ⚠️ 想睇／還原 NAS 上嘅 tar：`smbclient //192.168.1.123/Public -U 'ai%pass' -c 'cd M2data; get m2data-20261216.tar -' | tar -xf -`
+  - ⚠️ 想睇／還原 NAS 上嘅 tar：`smbclient //192.168.1.123/Public -c 'cd M2data; get m2data-20261216.tar -' | tar -xf -`
   - ⚠️ `smbclient get` 會讀成個檔（唔會自動停）—— 唔好亂 `get <big> /tmp/x` 落 wingPC（佢 `/` 只剩 29G），用 `get ... - | ...` streaming
