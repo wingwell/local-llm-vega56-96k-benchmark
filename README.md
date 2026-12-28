@@ -8,7 +8,7 @@ keep alive model
 
 試緊backup m.2 disk data 後用m.2 行qwen4
 
-「幫192.168.1.142 -l wing pass:wingwin Vega 56 嘅 power1_cap 路徑，最大功耗限制設為 160W（160000000 微瓦）。
+「幫192.168.1.142  Vega 56 嘅 power1_cap 路徑，最大功耗限制設為 160W（160000000 微瓦）。
 要求：
 
 
@@ -21,7 +21,7 @@ keep alive model
 | Strata 試裝 → Vega56(gfx900) 唔支援 → 已刪 | ✅ |
 | **開機自動預載 qwen4**（UNTIL=Forever）| ✅ |
 | Ollama listen `0.0.0.0:11434`（其他機連得）| ✅ |
-| File Browser（`8080`，wing / wingwin2026!）| ✅ 留住 | http://192.168.1.142:8080/
+| File Browser（`8080`，）| ✅ 留住 | http://192.168.1.142:8080/
 
 ---
 
@@ -36,7 +36,7 @@ keep alive model
   - ✅ 舊 path `/usr/share/ollama/.ollama/models` **已於 2026-12-16 刪除**（sda 腾出 ~52G；刪前已確認同 M.2 新庫逐 byte 對上）
 - ✅ **M.2 swap**：`/mnt/m2data/swapfile` 8G，**pri=100**（> `/swap.img` 嘅 -2），fstab 有
 - **歷史（2026-12-16 之前）**：NTFS（ntfs-3g FUSE）掛 `/mnt/m2data`，23G used、134,490 files
-  - 🔴 **NTFS 唔可以俾 Ollama 用**：掛載 uid=wing → `ollama` user 寫唔入（`chown` 無效，NTFS 唔識 POSIX uid）
+  - 🔴 **NTFS 唔可以俾 Ollama 用**：掛載 uid= → `ollama` user 寫唔入（`chown` 無效，NTFS 唔識 POSIX uid）
   - top-level 舊內容：`Projectx`(471M)、`Endora GPhoto`(14G)、`ubuntu-24.04/25.10 iso`(3.1G+2.2G)、
     `Web`(571M)、`HK_foot_ball`(433M)、`Endorservices*`、`my-project*`、`Outlook`、`phpSpreadsheet`…
     → **已全部備份去 NAS**（見下節，tar 已重新驗收 exit=0 / 97,151 entry）→ 之後 format ext4
@@ -213,7 +213,7 @@ FROM /path/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
 
 - NAS = `192.168.1.123`（Asustor）
   - **SMB 開（445/139）**；**SSH 22 / SFTP 2222 refused** → 只可以行 SMB
-  - 帳號 `ai` / `Ai@1234`：
+  - 帳號 
     - `NasData` = **只讀**（含 `NasData/M2data` 空目錄，寫唔入 → `NT_STATUS_ACCESS_DENIED`）
     - `Home`、`Public` = **可寫**（兩邊都已建 `M2data/`）
     - 其餘 share（Web/Music/Video/PhotoGallery/…）＝ `tree connect failed: NT_STATUS_ACCESS_DENIED`
