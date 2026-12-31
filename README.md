@@ -1,5 +1,3 @@
-# local-llm-vega56-96k-benchmark
-wing@192.168.1.142 
 
 ollama qwen4:35b-a3b, qwen3:30b-a3b
 
@@ -8,7 +6,7 @@ keep alive model
 
 試緊backup m.2 disk data 後用m.2 行qwen4
 
-「幫192.168.1.142  Vega 56 嘅 power1_cap 路徑，最大功耗限制設為 160W（160000000 微瓦）。
+「幫192.168.1.142 -l wing Vega 56 嘅 power1_cap 路徑，最大功耗限制設為 160W（160000000 微瓦）。
 要求：
 
 
@@ -17,11 +15,11 @@ keep alive model
 | 硬件 / Qwen3 實測（~18–20 tok/s）| ✅ |
 | Qwen4-35B-A3B（9.5 tok/s，36GB）| ✅ 已裝 |
 | **Qwen4-35B-A3B IQ4_XS**（split 導入，~13–17 tok/s，32GB）| ✅ **新預設（2026-12-16）** |
-| context 上限（**定案 64K**：ClineMobile 第一轉要 ~55K、96K+ hang GPU）| ✅ 實測 |
+| context 上限（**2026-12-31 起 128K**：Ollama 升 0.40.26 ＋ `OLLAMA_CONTEXT_LENGTH=131072`；實測 prompt 114912 完整入）| ✅ 實測 |
 | Strata 試裝 → Vega56(gfx900) 唔支援 → 已刪 | ✅ |
 | **開機自動預載 qwen4**（UNTIL=Forever）| ✅ |
 | Ollama listen `0.0.0.0:11434`（其他機連得）| ✅ |
-| File Browser（`8080`，）| ✅ 留住 | http://192.168.1.142:8080/
+| File Browser（`8080`，帳密見 `credential.md`）| ✅ 留住 | http://192.168.1.142:8080/
 
 ---
 
@@ -36,7 +34,7 @@ keep alive model
   - ✅ 舊 path `/usr/share/ollama/.ollama/models` **已於 2026-12-16 刪除**（sda 腾出 ~52G；刪前已確認同 M.2 新庫逐 byte 對上）
 - ✅ **M.2 swap**：`/mnt/m2data/swapfile` 8G，**pri=100**（> `/swap.img` 嘅 -2），fstab 有
 - **歷史（2026-12-16 之前）**：NTFS（ntfs-3g FUSE）掛 `/mnt/m2data`，23G used、134,490 files
-  - 🔴 **NTFS 唔可以俾 Ollama 用**：掛載 uid= → `ollama` user 寫唔入（`chown` 無效，NTFS 唔識 POSIX uid）
+  - 🔴 **NTFS 唔可以俾 Ollama 用**：掛載 uid=wing → `ollama` user 寫唔入（`chown` 無效，NTFS 唔識 POSIX uid）
   - top-level 舊內容：`Projectx`(471M)、`Endora GPhoto`(14G)、`ubuntu-24.04/25.10 iso`(3.1G+2.2G)、
     `Web`(571M)、`HK_foot_ball`(433M)、`Endorservices*`、`my-project*`、`Outlook`、`phpSpreadsheet`…
     → **已全部備份去 NAS**（見下節，tar 已重新驗收 exit=0 / 97,151 entry）→ 之後 format ext4
@@ -52,13 +50,13 @@ keep alive model
 Environment="OLLAMA_HOST=0.0.0.0"
 Environment="OLLAMA_KEEP_ALIVE=-1"
 Environment="OLLAMA_NUM_PARALLEL=1"
-Environment="OLLAMA_CONTEXT_LENGTH=65536"      ← 2026-12-16 晚由 32768 改 **65536**：ClineMobile 第一轉實測 ~55K tokens（開支 36K）→ 32K／48K 都塞唔入、一開場就爆；64K 係 96K GPU-hang 紅線以下唯一夠用值（用家拍板；詳見 ClineMobile AGENTS.md 教訓 42。🔴 ClineMobile `MODEL_CONTEXT_WINDOWS` 張表必須同步呢個數）
+Environment="OLLAMA_CONTEXT_LENGTH=131072"     ← **2026-12-31：65536 → 131072（128K，用家：「升 Ollama 版 128K」）**。必須 Ollama ≥ 0.40.26（0.40.22 有 65538 prompt 硬截）。實測 prompt 114912 完整入、VRAM 4.78G。🔴 ClineMobile `MODEL_CONTEXT_WINDOWS` 張表要同步（教訓 44）
 Environment="OLLAMA_MODELS=/mnt/m2data/ollama-models"   ← 2026-12-16 新加（M.2）
 ```
 - 🔴 **唔設 `OLLAMA_KV_CACHE_TYPE`**：實測 **f16 預設比 q8_0 更快**（ctx 49152 warm：18.4–19.1 vs 17.2–17.5 tok/s）
   **而且 VRAM 用少啲**（5.29G vs 5.90G）→ 唔用 KV 量化
 - `ollama-warm.service`（開機預載）**2026-12-16 晚改咗預載 `qwen4:35b-a3b-iq4xs`**（舊檔备份 = `ollama-warm.service.bak-20261216`）；冇指定 ctx → 跟 `OLLAMA_CONTEXT_LENGTH`
-- 跑 user = `ollama`（uid 999、groups video/render）；`ollama` 0.40.22
+- 跑 user = `ollama`（uid 999、groups video/render）；**`ollama` 0.40.26（2026-12-31 升，之前 0.40.22）**
 - GPU = **Vega 56 (gfx900) → ROCm 唔支援 → 用 Vulkan (RADV VEGA10)**、8GB VRAM
   - `reset_method = bus`；power1_cap = **160000000（160W）**（`vega56-powercap.service`＋`/usr/local/sbin/vega56-powercap.sh`，開機自動套用）
   - 🔴 **2026-12-16 事故**：`vega56-powercap.service` 不知何故變咗 `disabled` → 重開機後 cap 甩回 247W（=max）。
@@ -145,7 +143,21 @@ FROM /path/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
 - Linux `reboot` **救唔返**（warm reset）→ reboot 後 `lspci` 完全冇 `0c:00.0`、`/dev/dri` 冇、
   `amdgpu: Virtual CRAT table created for CPU`（只見到 CPU）
 - ✅ **唯一解法 = 完全斷電**（關機 → **拔電源線** → 等 30 秒 → 插返開機）
-- **結論：`OLLAMA_CONTEXT_LENGTH` 唔好超過 65536**；96K 唔實用（hang GPU）。
+- ✅ **2026-12-31 已升 Ollama 0.40.22 → 0.40.26 ＋ `OLLAMA_CONTEXT_LENGTH=131072`（128K 真係用到）**
+  - 0.40.22 有 **65538 prompt 硬截死鎖**（教訓 43）→ 升 0.40.26 後改咗：
+    `if len(text) < NumCtx → 唔截`；prompt ≥ NumCtx 先截到 `ctx/2`
+    （`llm/llama_server.go` `contextShiftPromptLimit`）。
+  - **實測**：ctx 131072、prompt **114912 tokens** → `prompt_eval_count=114912`（完整入）、
+    `n_ctx_slot = 131072, task.n_tokens = 114912`、無 truncating、`total_duration 540.8s`（9 分鐘）、
+    214.8 t/s、**VRAM 4.78G（同 64K 一樣，冇 hang）**。
+  - 反面：prompt 168912 > ctx → `truncating limit=65538`。
+  - 舊版原地留低可還原：`/usr/local/bin/ollama.0.40.22`、`/usr/local/lib/ollama.0.40.22`；
+    備份 `/home/wing/ollama-upgrade-20261231-*/`（bin+lib tar.gz）、`override.conf.bak-20261231-65536`。
+  - 🔴 舊結論「唔好超過 65536」**作廢**（係 0.40.22 嗰個 cap 造成嘅假象）。
+    但 **更大仲係要小心**：Vega 56 8GB VRAM，1M ctx 會 GPU hang（`device lost from bus`，要拔電源）。
+    而家 131072 已經實測安全。
+  - 🔴 ClineMobile 側同步：`MODEL_CONTEXT_WINDOWS` 全部 ollama tag = **131072**（教訓 44）。
+- **舊結論（已作廢）：~~`OLLAMA_CONTEXT_LENGTH` 唔好超過 65536~~**；96K 唔實用（hang GPU）。
   🩸 **2026-12-16 晚補鑊實測**：當日改 32768「貪快」→ ClineMobile 即刻死（佢 system prompt＋工具
   開支已 36K、第一轉全計 ~55K tokens：`request (54863 tokens) exceeds the available context size (32768)`）；
   48K 都唔夠。→ **定案 65536（64K）**＝唯一「塞得落 ClineMobile ＋ GPU 安全」嘅值（用家拍板）。
@@ -213,18 +225,18 @@ FROM /path/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf
 
 - NAS = `192.168.1.123`（Asustor）
   - **SMB 開（445/139）**；**SSH 22 / SFTP 2222 refused** → 只可以行 SMB
-  - 帳號 
+  - 帳號 `ai`（密碼見 `credential.md`）：
     - `NasData` = **只讀**（含 `NasData/M2data` 空目錄，寫唔入 → `NT_STATUS_ACCESS_DENIED`）
     - `Home`、`Public` = **可寫**（兩邊都已建 `M2data/`）
     - 其餘 share（Web/Music/Video/PhotoGallery/…）＝ `tree connect failed: NT_STATUS_ACCESS_DENIED`
 - wingPC 已裝 `smbclient 4.22`（原裝冇 → 2026-12-16 `apt-get install smbclient`）
 - ✅ **已備份**：`//192.168.1.123/Public/M2data/m2data-20261216.tar` = **23,208,273,920 bytes (22.6 GiB)**
   - 方法：`tar -cf - --exclude='$RECYCLE.BIN' --exclude='System Volume Information' . \
-    | smbclient //NAS/Public -U  -c 'cd M2data; put - <file>.tar'`（實測 ~96MB/s）
+    | smbclient //NAS/Public -U 'ai%pass' -c 'cd M2data; put - <file>.tar'`（實測 ~96MB/s）
   - ✅ **驗收（2026-12-16 01:15）**：`smbclient get - | tar -tf -` **exit=0**
     - tar 清單 **97,151** entry = 86,310 files + 10,841 dirs
     - 對返 M.2 `find -type f` = **86,310**、`find -type d` = 10,842（含 `.`）→ **完全對上**（冇漏）
   - script：`/workspaces/Projectx/localAI/backup-m2-to-nas.sh`
   - 注意：tar 係一包過，NAS 需要 22G+ 空間（Public 剩 ~4TB ✅）
-  - ⚠️ 想睇／還原 NAS 上嘅 tar：`smbclient //192.168.1.123/Public -c 'cd M2data; get m2data-20261216.tar -' | tar -xf -`
+  - ⚠️ 想睇／還原 NAS 上嘅 tar：`smbclient //192.168.1.123/Public -U 'ai%pass' -c 'cd M2data; get m2data-20261216.tar -' | tar -xf -`
   - ⚠️ `smbclient get` 會讀成個檔（唔會自動停）—— 唔好亂 `get <big> /tmp/x` 落 wingPC（佢 `/` 只剩 29G），用 `get ... - | ...` streaming
